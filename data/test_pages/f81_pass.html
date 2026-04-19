@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>SC 1.4.1 - Required/error has non-color cue</title>
+  <style>
+    body { font-family: sans-serif; padding: 24px; line-height: 1.5; }
+    label { display: block; margin: 12px 0 6px; }
+    input { padding: 8px; width: 320px; }
+    .req { font-weight: 700; }
+    .req .mark { font-weight: 700; }
+    .error { margin-top: 8px; display: none; }
+    .error strong { font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>SC 1.4.1 - Required/error has non-color cue</h1>
+  <p>Required and error states have a non-color cue.</p>
+
+  <form id="f">
+    <label class="req" for="phone">
+      Phone Number <span class="mark" aria-hidden="true">*</span> <span>(required)</span>
+    </label>
+    <input id="phone" name="phone" type="text" aria-required="true" aria-describedby="phoneHelp phoneErr" />
+    <div id="phoneHelp">Enter digits only.</div>
+
+    <button type="submit">Submit</button>
+
+    <div id="phoneErr" class="error" role="alert">
+      <strong>Error:</strong> Phone Number is required.
+    </div>
+  </form>
+
+  <script>
+    const f = document.getElementById('f');
+    const phone = document.getElementById('phone');
+    const err = document.getElementById('phoneErr');
+
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!phone.value.trim()) {
+        err.style.display = 'block';
+      } else {
+        err.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>

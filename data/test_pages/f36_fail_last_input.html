@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SC 3.2.2</title>
+</head>
+<body>
+  <h1>SC 3.2.2 - Change of context</h1>
+  <h2>Enter a phone number</h2>
+  <p>Insert some numbers in the fields below.</p>
+
+  <form id="form1" action="page2.html">
+    <input type="text" name="t1" size="3" placeholder="123"> -
+    <input type="text" name="t2" size="3" placeholder="456"> -
+    <input type="text" name="t3" size="4" placeholder="7890"
+           oninput="form1.submit();">
+  </form>
+
+  <p>This form submits automatically while typing in the last field.</p>
+
+</body>
+</html>

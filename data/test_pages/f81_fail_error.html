@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>SC 1.4.1 - Error indicated by color only</title>
+  <style>
+    body { font-family: sans-serif; padding: 24px; line-height: 1.5; }
+    label { display: block; margin: 12px 0 6px; }
+    input { padding: 8px; width: 320px; }
+    .error { color: #cc0000; margin-top: 8px; display: block; }
+  </style>
+</head>
+<body>
+  <h1>SC 1.4.1 - Error indicated by color only</h1>
+  <p>After submit, the error is shown only in red text.</p>
+
+  <form id="f">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="text" />
+    <button type="submit">Submit</button>
+    <div id="err" class="error">This field is required.</div>
+  </form>
+
+  <script>
+    const f = document.getElementById('f');
+    const email = document.getElementById('email');
+    const err = document.getElementById('err');
+
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!email.value.trim()) {
+        err.style.display = 'block';
+      } else {
+        err.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>

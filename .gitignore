@@ -1,0 +1,37 @@
+# PYTHON CACHE & BUILD
+__pycache__/
+*.py[cod]
+*.so
+
+# Virtual environments
+venv/
+.venv/
+
+# Environment variables
+.env
+
+# SYSTEM / EDITOR FILES
+.DS_Store
+.vscode/
+.idea/
+
+# LOGS & TEMP FILES
+*.log
+*.tmp
+
+# OTHER
+*.iml
+
+# Node
+node_modules/
+npm-debug.log
+
+runs/
+
+outputs
+
+data/act_pr_runs
+data/images
+data/reports
+data/runs
+data/runs_aggregated.json

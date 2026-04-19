@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>SC 2.4.3 - missing tabindex on one field</title>
+</head>
+<body>
+  <h1>SC 2.4.3 - missing tabindex on one field</h1>
+  <p>
+    All fields use tabindex to define order. A new field is added in the middle
+    without tabindex, causing it to appear at the end of the tab order.
+  </p>
+
+  <form>
+    <label>
+      First name:
+      <input type="text" tabindex="1" />
+    </label><br><br>
+
+    <label>
+      Last name:
+      <input type="text" tabindex="2" />
+    </label><br><br>
+
+    <label>
+      Email:
+      <input type="email" />
+    </label><br><br>
+
+    <label>
+      Phone:
+      <input type="tel" tabindex="3" />
+    </label>
+  </form>
+
+  <p>
+    Expected tab order by content: First name → Last name → Email → Phone  
+    Actual tab order: First name → Last name → Phone → Email (FAIL)
+  </p>
+</body>
+</html>

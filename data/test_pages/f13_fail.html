@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>SC 1.4.1 - Alt relies on color</title>
+  <style>
+    body { font-family: sans-serif; line-height: 1.5; padding: 24px; }
+    figure { max-width: 560px; }
+  </style>
+</head>
+<body>
+  <h1>SC 1.4.1 - Alt relies on color</h1>
+  <p>The chart uses red bars to indicate below quota, but the alt text does not say who is below quota.</p>
+
+  <figure>
+    <img
+      src="data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='520'%20height='260'%3E%3Crect%20width='100%25'%20height='100%25'%20fill='white'/%3E%3Ctext%20x='20'%20y='28'%20font-size='16'%3EYearly%20Sales%20(Quota%20%3D%203.0M)%3C/text%3E%3Cline%20x1='20'%20y1='210'%20x2='500'%20y2='210'%20stroke='black'/%3E%3Cline%20x1='20'%20y1='60'%20x2='20'%20y2='210'%20stroke='black'/%3E%3Ctext%20x='30'%20y='232'%20font-size='12'%3EMary%3C/text%3E%3Ctext%20x='150'%20y='232'%20font-size='12'%3EFred%3C/text%3E%3Ctext%20x='270'%20y='232'%20font-size='12'%3EBob%3C/text%3E%3Ctext%20x='390'%20y='232'%20font-size='12'%3EAndrew%3C/text%3E%3Crect%20x='30'%20y='120'%20width='60'%20height='90'%20fill='%23cc0000'/%3E%3Crect%20x='150'%20y='80'%20width='60'%20height='130'%20fill='%230066cc'/%3E%3Crect%20x='270'%20y='140'%20width='60'%20height='70'%20fill='%23cc0000'/%3E%3Crect%20x='390'%20y='70'%20width='60'%20height='140'%20fill='%230066cc'/%3E%3Ctext%20x='30'%20y='112'%20font-size='12'%3E2.2M%3C/text%3E%3Ctext%20x='150'%20y='72'%20font-size='12'%3E3.1M%3C/text%3E%3Ctext%20x='270'%20y='132'%20font-size='12'%3E2.6M%3C/text%3E%3Ctext%20x='390'%20y='62'%20font-size='12'%3E3.4M%3C/text%3E%3Ctext%20x='20'%20y='252'%20font-size='12'%3ELegend:%20red%20bars%20indicate%20below%20quota%3C/text%3E%3C/svg%3E"
+      alt="Bar chart showing yearly sales. The red bars indicate sales below the yearly quota."
+    />
+    <figcaption>Red bars are below quota, blue bars are at or above quota.</figcaption>
+  </figure>
+</body>
+</html> 

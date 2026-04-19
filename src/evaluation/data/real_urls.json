@@ -1,0 +1,100 @@
+[
+  {
+    "domain": "agoda.com",
+    "url": "https://www.agoda.com/",
+    "page_type": "home"
+  },
+  {
+    "domain": "outfunnel.com",
+    "url": "https://outfunnel.com/pricing/",
+    "page_type": "content"
+  },
+
+  {
+    "domain": "capitalone.com",
+    "url": "https://www.capitalone.com/",
+    "page_type": "home"
+  },
+  {
+    "domain": "capitalone.com",
+    "url": "https://www.capitalone.com/credit-cards/",
+    "page_type": "content"
+  },
+
+  {
+    "domain": "discord.com",
+    "url": "https://discord.com/",
+    "page_type": "home"
+  },
+  {
+    "domain": "discord.com",
+    "url": "https://discord.com/login",
+    "page_type": "login"
+  },
+  {
+    "domain": "discord.com",
+    "url": "https://discord.com/register",
+    "page_type": "form"
+  },
+
+  {
+    "domain": "youtube.com",
+    "url": "https://www.youtube.com/",
+    "page_type": "home"
+  },
+  {
+    "domain": "youtube.com",
+    "url": "https://www.youtube.com/results?search_query=accessibility",
+    "page_type": "search"
+  },
+ {
+    "domain": "youtube.com",
+    "url": "https://www.youtube.com/watch?v=aircAruvnKk",
+    "page_type": "media"
+  },
+
+  {
+    "domain": "amazon.com",
+    "url": "https://www.amazon.com/",
+    "page_type": "home"
+  },
+
+  {
+    "domain": "amazon.com",
+    "url": "https://www.amazon.com/s?k=keyboard",
+    "page_type": "search"
+  },
+
+  {
+    "domain": "wikipedia.org",
+    "url": "https://en.wikipedia.org/wiki/Accessibility",
+    "page_type": "content"
+  },
+
+  {
+    "domain": "github.com",
+    "url": "https://github.com/",
+    "page_type": "home"
+  },
+  {
+    "domain": "github.com",
+    "url": "https://github.com/login",
+    "page_type": "login"
+  },
+
+  {
+    "domain": "gov.uk",
+    "url": "https://www.gov.uk/",
+    "page_type": "home"
+  },
+  {
+    "domain": "ryanair.com",
+    "url": "https://www.ryanair.com/",
+    "page_type": "home"
+  },
+  {
+    "domain": "germanveryeasy.com",
+    "url": "https://www.germanveryeasy.com/greetings",
+    "page_type": "content"
+  }
+]

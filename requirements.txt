@@ -1,0 +1,12 @@
+playwright
+beautifulsoup4
+langchain
+langchain-openai
+python-dotenv
+tiktoken
+fastapi
+uvicorn
+python-multipart
+Pillow
+numpy
+requests

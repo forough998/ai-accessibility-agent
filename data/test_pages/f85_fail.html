@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>F85 Fail - dialog at end, no focus management</title>
+  <style>
+    body { font-family: sans-serif; line-height: 1.5; }
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.4);
+      display: none;
+    }
+    .dialog {
+      position: fixed; top: 20%; left: 50%; transform: translateX(-50%);
+      background: white; padding: 16px; width: 320px; border: 2px solid #333;
+      display: none;
+    }
+    .spacer a, .spacer button, .spacer input { display:block; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <h1>SC 2.4.3 - Focus not managed in dialog</h1>
+  <p>Activate the button with keyboard. The dialog appears, but focus stays on the page.</p>
+
+  <button id="openBtn">Open dialog</button>
+
+  <div class="spacer" aria-label="Many focusable items">
+    <a href="#1">Link 1</a>
+    <a href="#2">Link 2</a>
+    <input placeholder="Input A" />
+    <a href="#3">Link 3</a>
+    <input placeholder="Input B" />
+    <a href="#4">Link 4</a>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+  <div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <h2 id="dlgTitle">Dialog title</h2>
+    <p>This is a dialog.</p>
+    <button id="closeBtn">Close</button>
+  </div>
+
+  <script>
+    const openBtn = document.getElementById("openBtn");
+    const dialog = document.getElementById("dialog");
+    const overlay = document.getElementById("overlay");
+    const closeBtn = document.getElementById("closeBtn");
+
+    openBtn.addEventListener("click", () => {
+      overlay.style.display = "block";
+      dialog.style.display = "block";
+    });
+
+    closeBtn.addEventListener("click", () => {
+      overlay.style.display = "none";
+      dialog.style.display = "none";
+    });
+  </script>
+</body>
+</html>
