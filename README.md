@@ -63,7 +63,7 @@ npx playwright install chromium
 
 ### Web UI
 
-From the project root, with your virtual environment active, first start the agent UI server:
+First start the agent UI server:
 
 ```bash
 uvicorn src.ui.app:app --host 127.0.0.1 --port <port>
@@ -82,7 +82,7 @@ cd data
 python -m http.server <port>
 ```
 
-Then use `http://localhost:<port>/<path-to-page>.html` as the target URL (e.g., `http://localhost:9090/...`). Keep the server running in a separate terminal while the agent runs.
+Then use `http://localhost:<port>/<path-to-page>.html` as the target URL (e.g., `http://localhost:9090/...`).
 
 ### Run agent + baselines together
 
