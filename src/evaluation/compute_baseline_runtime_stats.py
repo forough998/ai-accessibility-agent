@@ -1,6 +1,9 @@
-""" This script processes the baseline timing results from axe-core and Lighthouse runs,
-    computes summary statistics, and saves the results to a JSON file.
-    It also tracks how many runs had valid timing data and which folders were skipped due to missing or malformed timing files."""
+"""
+This script processes the baseline timing results from axe-core and Lighthouse runs,
+computes summary statistics, and saves the results to a JSON file.
+It also tracks how many runs had valid timing data and which folders were skipped 
+due to missing or malformed timing files.
+"""
 
 import json
 import logging
