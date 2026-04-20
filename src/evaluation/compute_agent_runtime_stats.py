@@ -1,7 +1,9 @@
 """
-Runtime statistics aggregator, collects timing information from all saved
-runs in data/runs/, computes average/min/max for total run time and per-tool
-time, and writes a runtime_summary.json file for performance analysis.
+This script processes the agent timing results from LADar runs in data/runs/,
+computes summary statistics (average/min/max) for total run time and per-tool
+time, and saves the results to a runtime_summary.json file for performance analysis.
+It also tracks how many runs had valid timing data and which folders were skipped
+due to missing or malformed timing files.
 """
 import json
 import logging
