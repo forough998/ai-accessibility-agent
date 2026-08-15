@@ -1,0 +1,95 @@
+Fellowship research roadmap
+
+
+Direction 1: improving LADar
+-------------------------------
+
+1.1 Fix false positives in SC 1.1.1  (short term)
+  Most of LADar's false positives are in SC 1.1.1. looking at real
+  pages, they come from a few causes:
+
+  1) Decorative images wrongly flagged (this is the one we noted in
+     GoodIT). it shows up in three places:
+     - alt="" images that are really decorative get judged as informative.
+     - decorative CSS background images that are not marked
+       (no role="presentation"/aria-hidden), like the payment-card icons.
+     - aria-hidden images flagged as "hidden but not decorative". 
+     Fix: decide decorative vs informative from evidence (captions,
+     nearby text, whether the same image appears elsewhere with alt).
+
+  2) Images inside links:
+     The model judges the alt against the picture, not against where the
+     link goes, so an alt "Welcome to the Loire Valley!" 
+     gets flagged even though the alt fits the link. fix: make
+     the link handling stronger. use the link's destination and text,
+     and rely less on the picture when the image is inside a link.
+
+  3) Failing an accurate alt just for being long. fix: never fail a
+     correct alt for length.
+
+1.2 One new SC module (short term)
+  SC 2.4.4 - Link Purpose (Level A)
+  Checks whether a link's text ("click here", "read more") makes its
+  purpose clear from the text and the area around it. static tools only
+  catch links with no text at all, so this is where LADar helps. with
+  this, LADar covers 10 WCAG 2.2 Success Criteria. apply the same
+  evidence-based logic planned for SC 1.1.1 here too (gather the
+  relevant signals, then decide), since this SC is also prone to
+  false positives.
+
+1.3 Improving other modules  (if needed)
+  Improve other modules where the evaluation shows they need it (for
+  example reducing false positives or changing prompts).
+
+1.4 Later / future work  (longer term)
+  - Adding more checks, up to 15 or more Success Criteria.
+  - Building a realistic test set for the interaction-based checks
+    (SC 2.1.1, 2.1.2, 2.4.3, 2.4.7, 3.2.1, 3.2.2). The official ACT
+    pages for these are tiny made-up snippets. Ma11y injects mutations
+    into real pages, but it targets statically-detectable issues and
+    evaluates static tools; there is no standardized dataset for
+    evaluating interaction-based tools. one option is to take real
+    pages and inject runtime versions of these violations. this could be a
+    separate paper, like Ma11y.
+  - Suggesting corrections for the reported violations (like a better
+    alt text or a missing lang attribute). this is a longer-term goal
+    because generating a suggestion is easy, but showing the suggestions
+    are actually good is hard: there is no single correct fix, judging quality
+    needs human/expert review, and automatic accessibility repair is known to be difficult 
+    (only 1 of 51 tasks succeeded in the tschoner2025 benchmark).
+
+
+Direction 2: evaluation
+---------------------------
+
+2.1 Before/After test for the 1.1.1 fix  (short term)
+  Run LADar before and after the 1.1.1 fix and compare precision and
+  recall (and the false-positive rate) on the evaluation pages. this
+  shows how much the fix helps.
+
+2.2 More real-world pages  (short term)
+  Go from 18 to about 30 or more real pages from different kinds of sites.
+  
+2.3 Statistics  (short term)
+  Wilcoxon signed-rank tests on the per-page results.
+
+2.4 Cost  (short term)
+  Add the API cost per page.
+  
+2.5 Add IBM Equal Access (short term)
+  Add IBM Equal Access as a third baseline next to axe-core and Lighthouse: 
+  violation counts on the real pages, precision/recall on
+  the ACT pages, same as the others. needs a mapping from its rules to
+  WCAG criteria. IBM in some cases behaves differently from axe-core and Lighthouse and
+  it can detect some SCs that they do not, through static checks (like focus-visible).
+
+2.6 Compare across LLMs (GPT-4o, Claude, Gemini)  (short term, optional (only if there is time))
+  Run LADar with different LLMs to see whether the results are different 
+  or the same. also it's helpful for the cost analysis.
+
+Outcomes for the journal paper:
+- An extended LADar covering 10 SCs.
+- A reduction in false positives for SC 1.1.1 through image-purpose classification, with before/after numbers.
+- A larger real-world evaluation on 30 pages or more and statistical analysis.
+- A comparison with baselines (axe-core, Lighthouse, IBM Equal Access), and optionally across different LLMs.
+- Cost analysis.

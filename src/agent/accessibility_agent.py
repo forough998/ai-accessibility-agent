@@ -55,7 +55,22 @@ ALLOWED_TOOLS = [
 
 
 import tiktoken
+from bs4 import BeautifulSoup, Comment
 
+def _simplify_html(html: str) -> str:
+    """Remove non-semantic content before sending to LLM planner."""
+    try:
+        soup = BeautifulSoup(html, "html.parser")
+        for tag in soup(["script", "style", "noscript"]):
+            tag.decompose()
+        for comment in soup.find_all(
+            string=lambda text: isinstance(text, Comment)
+        ):
+            comment.extract()
+        return str(soup)
+    except Exception:
+        return html
+    
 # Shortens text to fit within a maximum token limit for the model.
 def truncate_to_token_budget(text: str, max_tokens: int, model: str = "gpt-4o") -> str:
     enc = tiktoken.encoding_for_model(model)
@@ -292,8 +307,9 @@ class AccessibilityAgent:
 
     # Creates an initial ordered plan of which WCAG tools to run
     def plan(self, html_content: str) -> dict:
+        simplified = _simplify_html(html_content)
         html_prefix = truncate_to_token_budget(
-            html_content,
+            simplified,
             max_tokens=PLANNING_TOKEN_BUDGET,
             model=PLANNING_MODEL
         )

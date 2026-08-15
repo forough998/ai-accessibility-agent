@@ -266,6 +266,113 @@ def _is_decorative_hint(node) -> bool:
 
     return False
 
+# Gather evidence about an image's purpose (decorative vs informative) so the
+# alt-quality decision is made from context, not from the picture alone:
+# link context, caption, nearby text, and whether the same image is used
+# elsewhere with an alt. Used by the AI quality layer to avoid flagging
+# decorative/redundant images while still catching genuinely informative ones.
+def _image_purpose_evidence(soup, img, all_imgs) -> Dict[str, Any]:
+    ev: Dict[str, Any] = {}
+
+    parent_link = img.find_parent(["a", "button"])
+    ev["in_link"] = parent_link is not None
+    ev["link_text"] = ""
+    ev["link_href"] = ""
+    if parent_link is not None:
+        ev["link_text"] = re.sub(r"\s+", " ", parent_link.get_text(" ", strip=True)).strip()[:120]
+        ev["link_href"] = (parent_link.get("href") or "")[:200]
+
+    # caption: <figcaption> in an enclosing <figure>, or aria-describedby text
+    caption = ""
+    try:
+        fig = img.find_parent("figure")
+        if fig is not None:
+            figcap = fig.find("figcaption")
+            if figcap is not None:
+                caption = figcap.get_text(" ", strip=True)
+    except Exception:
+        caption = ""
+    if not caption:
+        descby = (img.get("aria-describedby") or "").strip()
+        if descby:
+            parts = []
+            for _id in re.split(r"\s+", descby):
+                if not _id:
+                    continue
+                try:
+                    el = soup.select_one(f"#{_id}")
+                except Exception:
+                    el = None
+                if el:
+                    parts.append(el.get_text(" ", strip=True))
+            caption = " ".join(parts)
+    ev["caption"] = re.sub(r"\s+", " ", caption).strip()[:200]
+
+    # Nearest section heading: walk up (skipping page-level landmarks) to the
+    # closest ancestor that contains a heading, and take its text. This captures
+    # the feature/section title an image illustrates even when the title is a
+    # sibling of the image rather than a direct ancestor.
+    section_heading = ""
+    cur = getattr(img, "parent", None)
+    depth = 0
+    while cur is not None and depth < 6:
+        name = (getattr(cur, "name", "") or "").lower()
+        if name in {"body", "html", "main", "[document]"}:
+            break
+        try:
+            h = cur.find(["h1", "h2", "h3", "h4", "h5", "h6"])
+        except Exception:
+            h = None
+        if h is not None:
+            section_heading = re.sub(r"\s+", " ", h.get_text(" ", strip=True)).strip()
+            break
+        cur = getattr(cur, "parent", None)
+        depth += 1
+    ev["section_heading"] = section_heading[:150]
+
+    # Nearby text: closest ancestor (skipping page-level landmarks) that carries
+    # text. We allow the enclosing CONTENT BLOCK - e.g. an accordion/feature
+    # item that holds a heading + description + the image in separate columns -
+    # so the descriptive text is found even when it is a sibling of the image,
+    # not an ancestor. We still ignore very large containers (a whole section or
+    # page is not "nearby" text), so unrelated text cannot wrongly look like a
+    # text alternative and suppress a real violation.
+    nearby = ""
+    cur = getattr(img, "parent", None)
+    depth = 0
+    while cur is not None and depth < 6:
+        name = (getattr(cur, "name", "") or "").lower()
+        if name in {"body", "html", "main", "[document]"}:
+            break
+        try:
+            t = re.sub(r"\s+", " ", cur.get_text(" ", strip=True)).strip()
+        except Exception:
+            t = ""
+        if t:
+            if len(t) <= 800:
+                nearby = t
+            break  # first text-bearing container decides; if too large, treat as no nearby text
+        cur = getattr(cur, "parent", None)
+        depth += 1
+    ev["nearby_text"] = nearby[:500]
+
+    # same image used elsewhere with a non-empty alt -> suggests it is informative
+    raw_src = img.get("src")
+    same_src_has_alt = False
+    if raw_src:
+        for other in all_imgs:
+            if other is img:
+                continue
+            try:
+                if other.get("src") == raw_src and (other.get("alt") or "").strip():
+                    same_src_has_alt = True
+                    break
+            except Exception:
+                continue
+    ev["same_src_has_alt"] = same_src_has_alt
+
+    return ev
+
 # Heuristic to guess if an alt text is a non-descriptive placeholder, based on length, generic words, filename patterns, etc.
 def _is_placeholder_alt(alt: str) -> bool:
     if not alt:
@@ -411,6 +518,28 @@ def _is_media_object(obj) -> bool:
     if data and _looks_like_media_url(data):
         return True
     return False
+
+# Class/id fragments that mark a CSS background as decorative (icons, sprites,
+# logos, design elements). These are the dominant use of CSS background images
+# and are not informative, so F3 should not flag them.
+_F3_DECOR_HINTS = (
+    "icon", "sprite", "logo", "badge", "flag", "avatar", "thumb",
+    "bg", "background", "decor", "ornament", "divider", "separator",
+    "spacer", "pattern", "gradient", "card", "arrow", "chevron", "bullet",
+)
+
+# True if inline CSS width/height/background-size indicate an icon-sized box.
+def _css_box_is_small(style: str, threshold: int = 64) -> bool:
+    if not style:
+        return False
+    vals: List[float] = []
+    for prop in ("width", "height", "background-size"):
+        for m in re.finditer(rf"{prop}\s*:\s*([0-9.]+)\s*px", style, re.I):
+            try:
+                vals.append(float(m.group(1)))
+            except Exception:
+                pass
+    return bool(vals) and max(vals) <= threshold
 
 # Main check
 def wcag_1_1_1(url: str) -> List[Issue]:
@@ -796,6 +925,16 @@ def wcag_1_1_1(url: str) -> List[Issue]:
         if text:
             continue
 
+        # Skip likely-decorative CSS backgrounds: icons, sprites, logos and other
+        # design elements are the dominant use of CSS background images and are
+        # not informative. Flagging them caused most F3 false positives (e.g. the
+        # payment-card icons). Only backgrounds that are plausibly content remain.
+        cls_id = (" ".join(el.get("class") or []) + " " + (el.get("id") or "")).lower()
+        if any(h in cls_id for h in _F3_DECOR_HINTS):
+            continue
+        if _css_box_is_small(style):
+            continue
+
         add_issue(
             rule_label="F3: CSS Image Without Alt",
             target_tag=getattr(el, "name", "unknown"),
@@ -1109,6 +1248,15 @@ Return JSON ONLY:
             if _is_placeholder_alt(alt):
                 continue
 
+            # Author-declared decorative (role=presentation/none, aria-hidden,
+            # decorative class/id/src, tiny size). These are not an alt-quality
+            # issue, and the deterministic checks already treat them as
+            # decorative, so the AI layer must be consistent and skip them.
+            if _is_decorative_hint(img):
+                if DEBUG:
+                    print(f"[AI-TRACE] skip-decorative src=...{src[-45:]}")
+                continue
+
             # cost control per src
             src_key = normalize(src)
             if src_key in seen_ai_src:
@@ -1116,63 +1264,80 @@ Return JSON ONLY:
             seen_ai_src.add(src_key)
 
             context_text = get_context_snippet(img) or ""
+            purpose_ev = _image_purpose_evidence(soup, img, all_imgs)
             vision = get_vision(src, context=context_text)
             if "[Error" in vision:
+                if DEBUG:
+                    print(f"[AI-TRACE] skip-vision-error src=...{src[-45:]}")
                 continue
 
             prompt = f"""
 You are evaluating WCAG 2.2 Success Criterion 1.1.1 (Non-text Content).
+A text alternative must serve the EQUIVALENT PURPOSE of the image in its context.
 
-WCAG requires that a text alternative must serve the EQUIVALENT PURPOSE
-of the image in its specific context.
+EVIDENCE:
+- ALT TEXT: "{alt}"   (an empty alt means the author marked the image as decorative)
+- IMAGE FUNCTION SUMMARY (from vision): {vision}
+- Inside a link/button: {purpose_ev.get("in_link")}   link text: "{purpose_ev.get("link_text", "")}"
+- Link destination (href): "{purpose_ev.get("link_href", "")}"
+- Caption / described-by text: "{purpose_ev.get("caption", "")}"
+- Section heading the image sits under: "{purpose_ev.get("section_heading", "")}"
+- Nearby text on the page: "{purpose_ev.get("nearby_text", "")}"
+- Same image used elsewhere with alt text: {purpose_ev.get("same_src_has_alt")}
+- Surrounding HTML: {context_text}
 
-IMPORTANT RULES:
-- Do NOT require a detailed visual description.
-- Do NOT require marketing slogans, campaign names, percentages, or decorative text.
-- Do NOT require all visible text inside the image.
-- Evaluate ONLY functional equivalence.
+HOW TO DECIDE (judge functional equivalence - what the image is FOR - not visual detail):
 
-Functional meaning = what the image is used for (e.g., navigation, promotion, logo, button).
+- If the image is INSIDE A LINK OR BUTTON:
+    The image's alt text IS the link's accessible name (label). An image-only
+    link is normal - its alt provides the label, so the link does NOT need any
+    other text. Judge ONLY whether the alt names the link's PURPOSE/DESTINATION;
+    do NOT judge it against what the photo visually shows.
+    * If the alt is NON-EMPTY, the link IS labeled -> NOT a failure, as long as
+      the alt plausibly names the destination. A product name or a category name
+      is fine. Examples that are all ACCEPTABLE: alt "Women" linking to a watches
+      category; alt "RayNeo AR Glasses ..." linking to that product page.
+      Do NOT flag a non-empty alt for "not conveying the destination", for
+      describing the product, or because the link has no other text.
+    * Report a FAILURE ONLY if:
+        - the alt is EMPTY and there is no link text or aria-label (the link is
+          genuinely unlabeled), OR
+        - the alt names something clearly UNRELATED to where the link goes.
 
-Interpretation guidance:
-- If the image is decorative → empty alt is acceptable.
-- If the image is inside a link → alt must convey the purpose of the link.
-- If the image is informative → alt must convey the essential meaning or function.
-- Generic but functionally correct alt text (e.g., "Promotion", "Hotel deal", "Travel offer") is acceptable.
+- Else if ALT TEXT is empty:
+    An empty alt marks the image as decorative; decide whether that is correct
+    using the IMAGE FUNCTION SUMMARY and the nearby text.
+    * Report a FAILURE if the image contains readable content a user would miss
+      - text, numbers, a chart / graph / infographic, or a specific data value
+      or status - AND that content is NOT provided by the caption, the section
+      heading, or the nearby text. (Example: the image's content is "Q3 revenue
+      up 42%" and no nearby text states that -> FAILURE.)
+    * NOT a failure if the image is purely illustrative or decorative, OR if the
+      caption, section heading, or nearby text already conveys what it shows
+      (e.g. a product screenshot shown next to text that describes that feature).
 
-Report a FAILURE ONLY if:
-1) The alt attribute is missing for non-decorative content, OR
-2) The alt text clearly misrepresents the function of the image, OR
-3) The alt text is completely unrelated to the image purpose.
+- Else (ALT TEXT is non-empty and the image is not inside a link):
+    Report a FAILURE only if the alt clearly misrepresents the image's function
+    or is completely unrelated to it.
+    Do NOT fail an accurate alt for being long, for omitting visual details, or
+    for omitting marketing text. Generic but functionally correct alt is fine.
 
-DO NOT report a failure if:
-- The alt text is generic but functionally accurate.
-- The alt text omits visual details.
-- The alt text omits marketing-specific details.
-- The alt text does not mention discount percentages.
-
-CONTEXT:
-{context_text}
-
-IMAGE FUNCTION SUMMARY:
-{vision}
-
-ALT TEXT:
-"{alt}"
-
-Based strictly on functional mismatch under WCAG 1.1.1,
-return JSON ONLY:
-
+Return JSON ONLY:
 {{
   "is_failure": true/false,
   "issue_type": "irrelevant|misleading|none",
-  "reason": "1–2 short sentences explaining the decision based on functional equivalence."
+  "reason": "1-2 short sentences explaining the decision based on functional equivalence."
 }}
 """.strip()
 
             try:
                 res = llm.invoke(prompt)
                 data = safe_json(getattr(res, "content", "") or "")
+                if DEBUG:
+                    print(f"[AI-TRACE] decided is_failure="
+                          f"{data.get('is_failure') if data else None} "
+                          f"alt={alt[:25]!r} in_link={purpose_ev.get('in_link')} "
+                          f"src=...{src[-45:]}")
                 if data and data.get("is_failure"):
                     rule_map = {
                         "irrelevant": "AI: Irrelevant Alt",
@@ -1195,6 +1360,7 @@ return JSON ONLY:
                             "alt": alt,
                             "context": context_text,
                             "vision": vision,
+                            "purpose_evidence": purpose_ev,
                             "ai_raw": data,
                         },
                         detection="llm",
