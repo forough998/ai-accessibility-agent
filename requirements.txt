@@ -9,4 +9,5 @@ uvicorn
 python-multipart
 Pillow
 numpy
+scipy
 requests
